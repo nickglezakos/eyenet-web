@@ -20,7 +20,7 @@ CASES = [
         "title": "Know who is present and who is not",
         "hero_html": "Know who is <em>present</em> — and who is not",
         "tease": "One flexible Presence tool from doorbell to fleet post.",
-        "hero_img": "cases/hr-presence.png",
+        "hero_img": "heroes/hr-presence.jpg",
         "who": "Home · office · warehouse · industrial · shipping · security",
         "value_path": "/why/hr-presence/",
         "quote": "Stop chasing roll-calls. See who is in — automatically.",
@@ -118,7 +118,7 @@ CASES = [
         "title": "Screens that sell themselves",
         "hero_html": "Screens that <em>sell themselves</em>",
         "tease": "Audience signals drive playlists. Prove every impression.",
-        "hero_img": "cases/mall-signage.png",
+        "hero_img": "heroes/mall.jpg",
         "who": "Retail · venues · agencies · brand studios · digital signage operators",
         "value_path": "/why/mall/",
         "quote": "Static screens burn budget. Live audiences buy.",
@@ -214,7 +214,7 @@ CASES = [
         "title": "See how shoppers move",
         "hero_html": "See how shoppers <em>move</em>",
         "tease": "Counts, paths, heatmaps, dwell — video stays in-store.",
-        "hero_img": "cases/shop-floor.jpg",
+        "hero_img": "heroes/shop-floor.jpg",
         "who": "Shop managers · store ops · multi-site retail",
         "value_path": "/why/shop-floor/",
         "quote": "Traffic is not insight. Movement is.",
@@ -312,7 +312,7 @@ CASES = [
         "title": "Peace of mind at home — and away",
         "hero_html": "Peace of mind at home — <em>and away</em>",
         "tease": "Presence and unknown-person alerts. Footage stays local.",
-        "hero_img": "cases/family-protection-home.jpg",
+        "hero_img": "heroes/cottage.jpg",
         "who": "Families · parents · households · students living away",
         "value_path": "/why/cottage/",
         "quote": "Protection without a security team — or a cloud of your life.",
@@ -409,7 +409,7 @@ CASES = [
         "title": "Hospital-grade care at home",
         "hero_html": "Hospital-grade care <em>at home</em>",
         "tease": "Falls, visits, zones — clinical alerts. Video stays on-prem.",
-        "hero_img": "cases/homecare-caregiver-presence.jpg",
+        "hero_img": "heroes/home-care.jpg",
         "who": "Care provider · MDT clinician · patient / family · Talos / TMAIX eHealth partner",
         "value_path": "/why/home-care/",
         "quote": "The unstaffed home becomes a ward the MDT can trust.",
@@ -524,7 +524,7 @@ CASES = [
         "title": "Night shifts that never blink",
         "hero_html": "Night shifts that <em>never blink</em>",
         "tease": "Stations and fences watched continuously. Evidence ready.",
-        "hero_img": "cases/security.jpg",
+        "hero_img": "heroes/security.jpg",
         "who": "Security firms · corporate / industrial / government guard ops",
         "value_path": "/why/security/",
         "quote": "Hope is not a night-shift strategy.",
@@ -623,7 +623,7 @@ CASES = [
         "title": "Who’s onboard. Who’s on site. Who fell.",
         "hero_html": "Who’s onboard. Who’s on site. <em>Who fell.</em>",
         "tease": "Local truth at sea and on industrial sites — reports to shore.",
-        "hero_img": "cases/shipping.jpg",
+        "hero_img": "heroes/shipping.jpg",
         "who": "Captain · fleet manager · shore HQ · plant / site ops · industrial security",
         "value_path": "/why/shipping/",
         "quote": "Thin links. Full local truth. Shore reports when you can.",
@@ -738,7 +738,7 @@ MODE_ICONS = {
 
 def asset(path: str, depth: int = 1) -> str:
     prefix = "../" * depth
-    if path.startswith("images/") or path.startswith("cases/") or path.startswith("screenshots/"):
+    if path.startswith("images/") or path.startswith("cases/") or path.startswith("screenshots/") or path.startswith("heroes/"):
         return f"{prefix}assets/images/{path}" if not path.startswith("images/") else f"{prefix}assets/{path}"
     return f"{prefix}assets/images/{path}"
 
@@ -1094,7 +1094,7 @@ def main() -> None:
     for case in CASES:
         out = ROOT / case["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render_case(case))
+        out.write_text(render_case(case), encoding="utf-8")
         print(f"Wrote {out}")
     print("Skipped hub index.html (hand-maintained)")
 

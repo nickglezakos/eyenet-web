@@ -23,11 +23,11 @@
         .header-hero .header-bg { position: absolute; inset: 0; z-index: 0; }
         .header-hero .header-bg img {
             width: 100%; height: 100%; object-fit: cover; display: block;
-            filter: grayscale(0.75) brightness(0.55) contrast(1.2);
+            filter: grayscale(0.3) brightness(0.78) contrast(1.08);
         }
         .header-hero .header-veil {
             position: absolute; inset: 0; z-index: 1;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.0) 30%, rgba(0,0,0,0.6) 65%, #000 100%);
+            background: linear-gradient(to bottom, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.0) 35%, rgba(0,0,0,0.45) 70%, #000 100%);
         }
         .header-hero .header-cyan-wash {
             position: absolute; inset: 0; z-index: 2;
