@@ -12,17 +12,17 @@ python3 -m http.server 8767
 
 ## Rebuild pages
 
-After editing `content/eyenet-investor-primer.html`, `content/market-validation.html`, `content/reference-market-validation.html`, or `scripts/build_invest_wiki.py`:
+After editing `content/eyenet-investor-primer.html`, `content/reference-market-validation.html`, `scripts/build_invest_wiki.py`, or the value site’s `content/competition-*-en.html`:
 
 ```bash
 python3 scripts/build_invest_wiki.py
 ```
 
-**Market validation** (`/market-validation/`, section 07) is built from `content/market-validation.html`. FootfallCam source links live under **Addendum — Reference** (`/addendum-b/`).
+**Competition by use case** (`/competition/`, section 07) replaces Market validation. The index and nine use-case pages are copied at build time from `value/content/competition-*-en.html`. FootfallCam diligence links remain under **Addendum — Reference** (`/addendum-b/`). `content/market-validation.html` is no longer published.
 
 **Addenda** in the sidebar: Project status (`/addendum-a/`) + Reference (`/addendum-b/`).
 
-`/addendum-c/` is a redirect stub to `/market-validation/` (legacy URL). Do not revive `content/addendum-c-*.html` — that content folded into market validation.
+`/market-validation/` and `/addendum-c/` redirect to `/competition/`. Do not revive `content/addendum-c-*.html`.
 
 ## Printable PDF
 

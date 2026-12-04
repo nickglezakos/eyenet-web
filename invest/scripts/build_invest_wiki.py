@@ -10,7 +10,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "content" / "eyenet-investor-primer.html"
+VALUE_CONTENT = ROOT.parent / "value" / "content"
 ASSET_V = "20261111c"
+
+# Same child order and labels as the value wiki (EN).
+COMPETITION_CHILDREN = [
+    ("hr-presence", "HR presence · Verkada"),
+    ("mall", "Mall signage · Quividi"),
+    ("shop-floor", "Shop floor · RetailNext"),
+    ("cottage", "Home / away · Ring"),
+    ("home-care", "Home care · SafelyYou"),
+    ("security", "Night security · LVT"),
+    ("shipping", "Shipping · ShipIn"),
+    ("enterprise-perimeter", "Perimeter · Senstar"),
+    ("smart-city", "Smart city · Genetec"),
+]
 
 PAGE_ORDER = [
     "",
@@ -20,7 +34,8 @@ PAGE_ORDER = [
     "how-it-is-sold",
     "seed-ladder",
     "footprint",
-    "market-validation",
+    "competition",
+    *[f"competition/{slug}" for slug, _label in COMPETITION_CHILDREN],
     "addendum-a",
     "addendum-b",
 ]
@@ -77,12 +92,12 @@ SECTIONS = [
     },
     {
         "id": None,
-        "slug": "market-validation",
+        "slug": "competition",
         "num": "07",
-        "nav": "Market validation",
-        "title": "Market validation",
-        "card": "FootfallCam proves paid people-analytics demand — without covering EyeNet’s six wedges.",
-        "content": "market-validation.html",
+        "nav": "Competition by use case",
+        "title": "Competition by use case",
+        "card": "Closest vertical rival per case — story, financials, and feature comparison vs EyeNet.",
+        "group": "competition",
     },
     {
         "id": "page-7",
@@ -103,10 +118,10 @@ SECTIONS = [
         "group": "addenda",
         "append": "reference-market-validation.html",
         "kicker_override": (
-            "Public references for The bet (dollar TAM category reports), How it is "
-            "sold (addressable pockets), and Market validation (FootfallCam). "
-            "Enterprise segment-map dollars remain EyeNet plan targets; they are "
-            "not census counts."
+            "Public references for The bet (dollar TAM category reports) and How it is "
+            "sold (addressable pockets). FootfallCam diligence links remain in this "
+            "addendum. Enterprise segment-map dollars remain EyeNet plan targets; they "
+            "are not census counts."
         ),
         "title_override": "Addendum — Reference",
     },
@@ -139,7 +154,7 @@ UI = {
     "meta": [
         ("Type", "Investor Primer"),
         ("Date", "7 November 2026"),
-        ("Structure", "What · Wedges · Bet · Motions · Seed · Footprint · Validation"),
+        ("Structure", "What · Wedges · Bet · Motions · Seed · Footprint · Competition"),
         ("Seed ladder", "$0.5M → $1M → $2.5M"),
     ],
 }
@@ -199,7 +214,44 @@ def page_label(path: str) -> str:
     for sec in SECTIONS:
         if sec["slug"] == path:
             return sec["nav"]
+    if path.startswith("competition/"):
+        child = path.split("/", 1)[1]
+        for slug, label in COMPETITION_CHILDREN:
+            if slug == child:
+                return label
     return path
+
+
+def adapt_competition_html(html: str, *, for_print: bool = False) -> str:
+    """Invest has no /why/ case pages. Print drops in-wiki competition links."""
+    html = re.sub(r'<a href="/(?:el/)?why/[^"]*">([^<]*)</a>', r"\1", html)
+    if for_print:
+        html = re.sub(r'\s+href="/(?:el/)?competition/[^"]*"', "", html)
+    return html
+
+
+def competition_fragment(name: str) -> str:
+    path = VALUE_CONTENT / name
+    if not path.exists():
+        raise SystemExit(f"Missing competition source: {path}")
+    return path.read_text(encoding="utf-8")
+
+
+def redirect_html(target: str, label: str) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0; url={target}">
+  <link rel="canonical" href="{target}">
+  <title>Moved — {label}</title>
+  <script>location.replace("{target}");</script>
+</head>
+<body>
+  <p>This page moved to <a href="{target}">{label}</a>.</p>
+</body>
+</html>
+"""
 
 
 def pager_html(path: str) -> str:
@@ -229,6 +281,32 @@ def pager_html(path: str) -> str:
     return f'<nav class="pager" aria-label="Page">{prev}{nxt}</nav>'
 
 
+def nav_group(
+    slug: str,
+    label: str,
+    children: list[tuple[str, str]],
+    current: str,
+) -> str:
+    def cur(path: str) -> str:
+        return ' aria-current="page"' if current == path else ""
+
+    kids = "\n".join(
+        f'<a class="nav-child" href="/{slug}/{child}/" data-title="{title}"'
+        f'{cur(f"{slug}/{child}")}>{title}</a>'
+        for child, title in children
+    )
+    return f"""
+<div class="nav-group is-open" data-nav-group="{slug}">
+<div class="nav-group-head">
+<a class="nav-group-link" href="/{slug}/" data-title="{label}"{cur(slug)}>{label}</a>
+<button type="button" class="nav-group-toggle" aria-expanded="true" aria-controls="nav-group-{slug}" aria-label="Toggle {label}">▾</button>
+</div>
+<div class="nav-group-body" id="nav-group-{slug}">
+{kids}
+</div>
+</div>"""
+
+
 def sidebar_html(current: str) -> str:
     def cur(slug: str) -> str:
         return ' aria-current="page"' if current == slug else ""
@@ -240,10 +318,15 @@ def sidebar_html(current: str) -> str:
         f'<a href="/" data-home="true" data-title="{UI["home"]}"{cur("home")}>{UI["home"]}</a>'
     ]
     for sec in primary:
-        links.append(
-            f'<a href="/{sec["slug"]}/" data-title="{sec["nav"]}"'
-            f'{cur(sec["slug"])}>{sec["nav"]}</a>'
-        )
+        if sec.get("group") == "competition":
+            links.append(
+                nav_group("competition", sec["nav"], COMPETITION_CHILDREN, current)
+            )
+        else:
+            links.append(
+                f'<a href="/{sec["slug"]}/" data-title="{sec["nav"]}"'
+                f'{cur(sec["slug"])}>{sec["nav"]}</a>'
+            )
 
     if addenda:
         first_add = addenda[0]["slug"]
@@ -287,6 +370,8 @@ def header_nav(section: str) -> str:
                 if section in {s["slug"] for s in addenda}
                 else ""
             )
+        elif slug == "competition":
+            ac = ' aria-current="section"' if section == "competition" else ""
         else:
             ac = ' aria-current="section"' if section == slug else ""
         out.append(f'<a href="{url}"{ac}>{label}</a>')
@@ -378,7 +463,13 @@ PRINT_EXTRA_CSS = """
       border-left: 3px solid var(--brand);
       font-weight: 600;
     }
-    /* market-validation print extras */
+    /* competition print extras (kept with former market-validation chart rules) */
+    .panel .who {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    h3.sub { margin-top: 18px; }
     .mv-appendix {
       margin: 12px 0;
       border: 1px solid var(--line);
@@ -495,8 +586,31 @@ PRINT_EXTRA_CSS = """
 """
 
 
+def competition_print_section(num: str = "07") -> str:
+    title = "Competition by use case"
+    parts = [
+        adapt_competition_html(
+            competition_fragment("competition-index-en.html"),
+            for_print=True,
+        ).rstrip()
+    ]
+    for child, label in COMPETITION_CHILDREN:
+        body = adapt_competition_html(
+            competition_fragment(f"competition-{child}-en.html"),
+            for_print=True,
+        ).rstrip()
+        parts.append(f'<h3 class="sub">{label}</h3>\n{body}')
+    inner = "\n".join(parts)
+    return f"""
+    <section class="section flow page-start" id="page-competition" data-nav-label="{num} · {title}">
+      <div class="section-head"><span class="section-num">{num}</span><h2>{title}</h2></div>
+{inner}
+    </section>
+"""
+
+
 def build_print(src_html: str) -> None:
-    """Write printable primer under /print/ with Market validation + current numbering."""
+    """Write printable primer under /print/ with Competition by use case + current numbering."""
     html = src_html
     html = html.replace('src="assets/eyenet-dark.svg"', 'src="/assets/eyenet-dark.svg"')
     html = html.replace('src="assets/eyenet-light.svg"', 'src="/assets/eyenet-light.svg"')
@@ -507,24 +621,14 @@ def build_print(src_html: str) -> None:
         'src="/assets/eyenet-dark.svg"',
     )
 
-    if "/* market-validation print extras */" not in html:
+    if "/* competition print extras" not in html:
         html = html.replace("  </style>", PRINT_EXTRA_CSS + "\n  </style>")
 
-    mv_body = (ROOT / "content" / "market-validation.html").read_text(encoding="utf-8")
-    mv_body = mv_body.replace(
-        'href="/addendum-b/#market-validation-refs"',
-        'href="#market-validation-refs"',
-    )
-    mv_section = f"""
-    <section class="section flow page-start" id="page-mv" data-nav-label="07 · Market validation">
-      <div class="section-head"><span class="section-num">07</span><h2>Market validation</h2></div>
-{mv_body}
-    </section>
-"""
-    if 'id="page-mv"' not in html:
+    comp_section = competition_print_section()
+    if 'id="page-competition"' not in html and 'id="page-mv"' not in html:
         html = html.replace(
             "    <!-- 08 ADDENDUM A — PROJECT STATUS -->",
-            mv_section + "\n    <!-- 08 PROJECT STATUS -->",
+            comp_section + "\n    <!-- 08 PROJECT STATUS -->",
         )
 
     html = html.replace(
@@ -556,8 +660,8 @@ def build_print(src_html: str) -> None:
         )
 
     html = html.replace(
-        "Project status: <a href=\"#page-7\">Addendum A</a>. Commercial addressable-pocket links: <a href=\"#page-8\">Addendum B</a>.",
-        'Market validation: <a href="#page-mv">§07</a>. Project status: <a href="#page-7">§08</a>. Reference: <a href="#page-8">§09</a>.',
+        'Project status: <a href="#page-7">Addendum A</a>. References: <a href="#page-8">Addendum B</a>.',
+        'Competition by use case: <a href="#page-competition">§07</a>. Project status: <a href="#page-7">§08</a>. Reference: <a href="#page-8">§09</a>.',
     )
 
     toolbar = """  <div class="no-print toolbar">
@@ -580,6 +684,57 @@ def build_print(src_html: str) -> None:
             count=1,
         )
     write(ROOT / "print" / "index.html", html)
+
+
+def publish_competition(sec: dict, search: list[dict]) -> None:
+    title = sec["title"]
+    index_body = page_shell_title(sec["num"], title) + adapt_competition_html(
+        competition_fragment("competition-index-en.html")
+    )
+    write(
+        ROOT / "competition" / "index.html",
+        render_page(
+            path="competition",
+            title=sec["nav"],
+            body=index_body,
+            audience="competition",
+            section="competition",
+        ),
+    )
+    search.append(
+        {
+            "lang": "en",
+            "url": "/competition/",
+            "title": title,
+            "section": sec["nav"],
+            "sectionSlug": "competition",
+            "text": re.sub(r"<[^>]+>", " ", index_body),
+        }
+    )
+    for child, label in COMPETITION_CHILDREN:
+        body = page_shell_title(sec["num"], label) + adapt_competition_html(
+            competition_fragment(f"competition-{child}-en.html")
+        )
+        write(
+            ROOT / "competition" / child / "index.html",
+            render_page(
+                path=f"competition/{child}",
+                title=label,
+                body=body,
+                audience=f"competition/{child}",
+                section="competition",
+            ),
+        )
+        search.append(
+            {
+                "lang": "en",
+                "url": f"/competition/{child}/",
+                "title": label,
+                "section": sec["nav"],
+                "sectionSlug": "competition",
+                "text": re.sub(r"<[^>]+>", " ", body),
+            }
+        )
 
 
 def main() -> None:
@@ -644,6 +799,9 @@ def main() -> None:
 
     for sec in SECTIONS:
         page_title = sec.get("title_override") or sec["title"]
+        if sec.get("group") == "competition":
+            publish_competition(sec, search)
+            continue
         if sec.get("content"):
             frag = (ROOT / "content" / sec["content"]).read_text(encoding="utf-8")
             body = page_shell_title(sec["num"], page_title) + frag
@@ -682,6 +840,14 @@ def main() -> None:
 
     write(ROOT / "assets" / "search-index.json", json.dumps(search, ensure_ascii=False, indent=2))
     print(f"search index entries: {len(search)}")
+    write(
+        ROOT / "market-validation" / "index.html",
+        redirect_html("/competition/", "Competition by use case"),
+    )
+    write(
+        ROOT / "addendum-c" / "index.html",
+        redirect_html("/competition/", "Competition by use case"),
+    )
     build_print(src_html)
 
     # Keep logo present
